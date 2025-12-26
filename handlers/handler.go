@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/rogery1999/practice-test/domain"
 	"github.com/rogery1999/practice-test/usecases"
 )
 
@@ -28,7 +29,19 @@ func (h *handlerImpl) handleError(c *gin.Context, err any) {
 		return
 	}
 
-	// TODO: handle custom error
+	appErr, ok := err.(*domain.AppError)
+	if ok {
+		msg := gin.H{
+			"error": appErr.Message,
+		}
+
+		if appErr.Cause != nil {
+			msg["cause"] = appErr.Cause.Error()
+		}
+
+		c.JSON(appErr.StatusCode(), msg)
+		return
+	}
 
 	rawErr, ok := err.(error)
 	if ok {
