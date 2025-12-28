@@ -1,8 +1,6 @@
 package handlers
 
 import (
-	"errors"
-	"fmt"
 	"net/http"
 	"time"
 
@@ -10,10 +8,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/rogery1999/practice-test/domain"
 	"github.com/rogery1999/practice-test/handlers/dtos"
-)
-
-const (
-	maxTitleLength = 100
 )
 
 func (h *handlerImpl) CreateEvent(c *gin.Context) {
@@ -40,24 +34,8 @@ func parseCreateEventPayload(c *gin.Context) (domain.Event, error) {
 		return domain.Event{}, err
 	}
 
-	if dto.Title == "" {
-		return domain.Event{}, errors.New("title is required")
-	}
-
-	if len(dto.Title) > maxTitleLength {
-		return domain.Event{}, domain.NewAppError(fmt.Sprintf("title must be less than or equal to %d characters", maxTitleLength), http.StatusBadRequest)
-	}
-
-	if dto.StartTime == nil {
-		return domain.Event{}, domain.NewAppError("start time is required", http.StatusBadRequest)
-	}
-
-	if dto.EndTime == nil {
-		return domain.Event{}, domain.NewAppError("end time is required", http.StatusBadRequest)
-	}
-
-	if dto.StartTime.After(*dto.EndTime) {
-		return domain.Event{}, domain.NewAppError("start time must be before end time", http.StatusBadRequest)
+	if err := dto.Validate(); err != nil {
+		return domain.Event{}, domain.NewAppError(err.Error(), http.StatusBadRequest)
 	}
 
 	return domain.Event{
